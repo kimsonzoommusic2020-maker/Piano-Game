@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Note Matcher - Level 1</title>
+    
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#f59e0b">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="NoteMatcher">
+    <link rel="apple-touch-icon" href="icon-192.png">
+
+    <style>
+        :root {
+            --bg: #0f172a; 
+            --panel: #1e293b; 
+            --gold: #f59e0b;
+            --yes: #10b981; 
+            --no: #ef4444; 
+            --text: #f8fafc;
+        }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif; 
+            background: var(--bg); 
+            color: var(--text);
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            justify-content: center;
+            min-height: 100vh; 
+            margin: 0; 
+            padding: 20px 0;
+            overflow-x: hidden; 
+            touch-action: manipulation;
+        }
+        .game-container {
+            background: var(--panel); 
+            padding: 25px; 
+            border-radius: 24px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5); 
+            text-align: center;
+            width: 90%; 
+            max-width: 440px; 
+            border: 1px solid #334155; 
+            position: relative; 
+            z-index: 10;
+        }
+        h1 { 
+            color: var(--gold); 
+            margin: 0 0 10px 0; 
+            font-size: 1.1rem; 
+            text-transform: uppercase; 
+            letter-spacing: 1.5px; 
+        }
+        .score-board { 
+            font-size: 1rem; 
+            margin-bottom: 15px; 
+            color: #94a3b8; 
+            font-weight: 600; 
+        }
+        canvas { 
+            background: #ffffff; 
+            border-radius: 12px; 
+            width: 100%; 
+            display: block; 
+            border: 2px solid #000;
+            /* Added for responsive scaling */
+            max-width: 100%;
+            height: auto;
+        }
+        #feedback { 
+            height: 70px; 
+            font-size: 2.5rem; 
+            font-weight: 900; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+        }
+        .yes-text { color: var(--yes); }
+        .no-text { color: var(--no); }
+        
+        .button-grid { 
+            display: grid; 
+            grid-template-columns: repeat(4, 1fr); 
+            gap: 12px; 
+            margin-top: 5px; 
+        }
+        button.note-btn {
+            padding: 18px 0; 
+            font-size: 1.5rem; 
+            font-weight: 800; 
+            border: none;
+            border-radius: 12px; 
+            background: var(--gold); 
+            color: #1e293b; 
+            cursor: pointer;
+            transition: transform 0.1s;
+            box-shadow: 0 4px 0 #b45309;
+            /* Improves mobile tap responsiveness */
+            -webkit-tap-highlight-color: transparent;
+        }
+        button.note-btn:active { 
+            transform: translateY(3px); 
+            box-shadow: 0 1px 0 #b45309;
+        }
+
+        .reference-section {
+            margin-top: 25px;
+            padding-top: 20px;
+            border-top: 1px solid #334155;
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+        .ref-card {
+            background: white;
+            padding: 8px;
+            border-radius: 12px;
+            flex: 1;
+            max-width: 180px;
+        }
+        .ref-card img {
+            width: 100%;
+            height: auto;
+            display: block;
+            border-radius: 4px;
+        }
+        .ref-label {
+            font-size: 0.75rem;
+            color: #475569;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+
+        .reboot-btn {
+            margin-top: 25px; 
+            background: transparent; 
+            color: #64748b; 
+            border: 1px solid #475569;
+            padding: 8px 16px; 
+            border-radius: 8px; 
+            font-weight: bold; 
+            cursor: pointer;
+            text-transform: uppercase; 
+            font-size: 0.75rem;
+        }
+        .balloon {
+            position: absolute; 
+            bottom: -100px; 
+            width: 45px; 
+            height: 60px;
+            border-radius: 50%; 
+            z-index: 100; 
+            animation: floatUp 6s linear forwards;
+        }
+        @keyframes floatUp { 
+            0% { transform: translateY(0) rotate(0deg); }
+            100% { transform: translateY(-140vh) rotate(20deg); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <h1>Tap Letters to Correct Notes</h1>
+        <div class="score-board">PROGRESS: <span id="count">0</span>/7</div>
+        <canvas id="staff" width="400" height="200"></canvas>
+        <div id="feedback"></div>
+        <div class="button-grid">
+            <button class="note-btn" onclick="processClick('C')">C</button>
+            <button class="note-btn" onclick="processClick('D')">D</button>
+            <button class="note-btn" onclick="processClick('E')">E</button>
+            <button class="note-btn" onclick="processClick('F')">F</button>
+            <button class="note-btn" onclick="processClick('G')">G</button>
+            <button class="note-btn" onclick="processClick('A')">A</button>
+            <button class="note-btn" onclick="processClick('B')">B</button>
+        </div>
+
+        <div class="reference-section">
+            <div class="ref-card">
+                <div class="ref-label">Spaces (FACE)</div>
+                <img src="face-reference.png" alt="FACE Notes" onerror="this.src='https://placehold.co/180x120?text=FACE+Reference'">
+            </div>
+            <div class="ref-card">
+                <div class="ref-label">Lines (EGBDF)</div>
+                <img src="egbdf-reference.png" alt="EGBDF Notes" onerror="this.src='https://placehold.co/180x120?text=EGBDF+Reference'">
+            </div>
+        </div>
+
+        <button class="reboot-btn" onclick="location.reload()">Reset Session</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('staff');
+        const ctx = canvas.getContext('2d');
+        const feedbackEl = document.getElementById('feedback');
+        const countEl = document.getElementById('count');
+
+        let audioCtx = null;
+        let activeTarget = ""; 
+        let isBusy = false;
+        let score = 0;
+        
+        const allNotes = [
+            { note: 'C', y: 160, ledger: true },
+            { note: 'D', y: 150, ledger: false },
+            { note: 'E', y: 140, ledger: false },
+            { note: 'F', y: 130, ledger: false },
+            { note: 'G', y: 120, ledger: false },
+            { note: 'A', y: 110, ledger: false },
+            { note: 'B', y: 100, ledger: false }
+        ];
+
+        let gameSequence = [...allNotes].sort(() => Math.random() - 0.5);
+
+        function playSound(mode) {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const now = audioCtx.currentTime;
+
+            if (mode === 'yes') {
+                [523.25, 659.25, 1046.50].forEach((f, i) => {
+                    const osc = audioCtx.createOscillator();
+                    const g = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(f, now + (i * 0.05));
+                    g.gain.setValueAtTime(0.2, now + (i * 0.05));
+                    g.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+                    osc.connect(g).connect(audioCtx.destination);
+                    osc.start(now + (i * 0.05));
+                    osc.stop(now + 0.5);
+                });
+            } else if (mode === 'no') {
+                const osc = audioCtx.createOscillator();
+                const g = audioCtx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(110, now);
+                osc.frequency.linearRampToValueAtTime(55, now + 0.3);
+                g.gain.setValueAtTime(0.1, now);
+                g.gain.linearRampToValueAtTime(0.001, now + 0.3);
+                osc.connect(g).connect(audioCtx.destination);
+                osc.start(); osc.stop(now + 0.3);
+            } else if (mode === 'victory') {
+                playSaintsTheme(now);
+            }
+        }
+
+        function playSaintsTheme(startTime) {
+            const tempo = 0.4;
+            const melody = [
+                {f: 261.63, d: 1}, {f: 329.63, d: 1}, {f: 349.23, d: 1}, {f: 392.00, d: 4},
+                {f: 261.63, d: 1}, {f: 329.63, d: 1}, {f: 349.23, d: 1}, {f: 392.00, d: 4},
+                {f: 261.63, d: 1}, {f: 329.63, d: 1}, {f: 349.23, d: 1}, {f: 392.00, d: 2}, 
+                {f: 329.63, d: 2}, {f: 261.63, d: 2}, {f: 329.63, d: 2}, {f: 293.66, d: 4}
+            ];
+
+            let time = startTime;
+            melody.forEach((note, index) => {
+                const duration = note.d * tempo;
+
+                // Trumpet Lead
+                const osc = audioCtx.createOscillator();
+                const g = audioCtx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(note.f * 2, time);
+                g.gain.setValueAtTime(0, time);
+                g.gain.linearRampToValueAtTime(0.15, time + 0.05);
+                g.gain.exponentialRampToValueAtTime(0.001, time + duration - 0.05);
+                osc.connect(g).connect(audioCtx.destination);
+                osc.start(time); osc.stop(time + duration);
+
+                // Kick Drum
+                const kick = audioCtx.createOscillator();
+                const kickG = audioCtx.createGain();
+                kick.frequency.setValueAtTime(150, time);
+                kick.frequency.exponentialRampToValueAtTime(0.01, time + 0.1);
+                kickG.gain.setValueAtTime(0.4, time);
+                kickG.gain.exponentialRampToValueAtTime(0.001, time + 0.1);
+                kick.connect(kickG).connect(audioCtx.destination);
+                kick.start(time); kick.stop(time + 0.1);
+
+                // Hi-Hat on offbeats
+                const hat = audioCtx.createOscillator();
+                const hatG = audioCtx.createGain();
+                hat.frequency.setValueAtTime(10000, time + (duration/2));
+                hatG.gain.setValueAtTime(0, time + (duration/2));
+                hatG.gain.linearRampToValueAtTime(0.05, time + (duration/2) + 0.01);
+                hatG.gain.exponentialRampToValueAtTime(0.001, time + (duration/2) + 0.05);
+                hat.connect(hatG).connect(audioCtx.destination);
+                hat.start(time + (duration/2)); hat.stop(time + (duration/2) + 0.1);
+
+                time += duration;
+            });
+        }
+
+        function launchBalloons() {
+            for(let i=0; i<40; i++) {
+                setTimeout(() => {
+                    const b = document.createElement('div');
+                    b.className = 'balloon';
+                    b.style.left = Math.random() * 90 + 'vw';
+                    b.style.backgroundColor = `hsl(${Math.random() * 360}, 70%, 60%)`;
+                    document.body.appendChild(b);
+                    setTimeout(() => b.remove(), 6000);
+                }, i * 150);
+            }
+        }
+
+        function drawStaff() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.strokeStyle = '#000'; ctx.lineWidth = 2;
+            for (let i = 0; i < 5; i++) {
+                let y = 60 + (i * 20); 
+                ctx.beginPath(); ctx.moveTo(30, y); ctx.lineTo(370, y); ctx.stroke();
+            }
+            ctx.font = "80px serif";
+            ctx.fillStyle = "black";
+            ctx.fillText("𝄞", 40, 135);
+        }
+
+        function drawNext() {
+            if (gameSequence.length === 0) return;
+            drawStaff();
+            const current = gameSequence[0];
+            activeTarget = current.note; 
+            ctx.fillStyle = "black";
+            ctx.beginPath();
+            ctx.ellipse(250, current.y, 11, 8, Math.PI / -4, 0, 2 * Math.PI);
+            ctx.fill();
+            ctx.beginPath(); ctx.lineWidth = 2;
+            ctx.moveTo(261, current.y); ctx.lineTo(261, current.y - 45); ctx.stroke();
+            if (current.ledger) {
+                ctx.beginPath(); ctx.moveTo(225, current.y); ctx.lineTo(275, current.y); ctx.stroke();
+            }
+        }
+
+        window.processClick = function(guess) {
+            if (isBusy || gameSequence.length === 0) return;
+            isBusy = true;
+            if (guess === activeTarget) {
+                score++;
+                countEl.innerText = score;
+                feedbackEl.innerHTML = '<span class="yes-text">YES!</span>';
+                playSound('yes');
+                gameSequence.shift(); 
+                if (score >= 7) {
+                    feedbackEl.innerHTML = '<span class="yes-text" style="font-size:1.4rem">LEVEL MASTERED!</span>';
+                    playSound('victory');
+                    launchBalloons();
+                    setTimeout(() => location.reload(), 12000);
+                } else {
+                    setTimeout(() => {
+                        feedbackEl.innerText = '';
+                        isBusy = false;
+                        drawNext();
+                    }, 600);
+                }
+            } else {
+                feedbackEl.innerHTML = '<span class="no-text">NO!</span>';
+                playSound('no');
+                setTimeout(() => {
+                    feedbackEl.innerText = '';
+                    isBusy = false;
+                }, 600);
+            }
+        };
+
+        drawNext();
+    </script>
+
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./service-worker.js')
+                    .then((registration) => {
+                        console.log('Service Worker registered with scope:', registration.scope);
+                    })
+                    .catch((error) => {
+                        console.error('Service Worker registration failed:', error);
+                    });
+            });
+        }
+    </script>
+</body>
+</html>
